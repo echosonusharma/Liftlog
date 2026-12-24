@@ -1,27 +1,24 @@
 #!/usr/bin/env bash
-# Prints the next version and writes its release notes: release-info major|minor|patch NOTES_FILE
+# Checks a release tag, prints its version and writes the release notes: release-info v1.2.3 NOTES_FILE
 set -euo pipefail
-bump="$1" notes="$2"
-last="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)"
+tag="$1" notes="$2"
+fail() { echo "$1" >&2; exit 1; }
 
-if [[ -z "$last" ]]; then
-  version=0.1.0 range=HEAD
+# At most two digits after the first dot: the Android version code gives each part two.
+[[ "$tag" =~ ^v(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]] || fail "$tag is not a version like v1.2.3"
+
+last="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -vxF "$tag" | head -n 1 || true)"
+if [[ -n "$last" ]]; then
+  newest="$(printf '%s\n' "$last" "$tag" | sort -V | tail -n 1)"
+  # Phones refuse to update to a lower version.
+  [[ "$newest" == "$tag" ]] || fail "$tag must be higher than $last"
+  range="$last..$tag"
 else
-  range="$last..HEAD"
-  if [[ -z "$(git rev-list "$range")" ]]; then
-    echo "Nothing new since $last" >&2
-    exit 1
-  fi
-  IFS=. read -r major minor patch <<<"${last#v}"
-  case "$bump" in
-    major) version="$((major + 1)).0.0" ;;
-    minor) version="$major.$((minor + 1)).0" ;;
-    patch) version="$major.$minor.$((patch + 1))" ;;
-    *) echo "Unknown bump: $bump" >&2; exit 1 ;;
-  esac
+  range="$tag"
 fi
 
 commits="$(git log --no-merges --format='- %s (%h)' "$range")"
+[[ -n "$commits" ]] || fail "Nothing new since $last"
 section() {
   [[ -z "$2" ]] || printf '## %s\n\n%s\n\n' "$1" "$2"
 }
@@ -30,7 +27,7 @@ section() {
   section "Fixed" "$(grep -E '^- fix(\(.*\))?!?: ' <<<"$commits" | sed -E 's/^- fix(\(.*\))?!?: /- /' || true)"
   section "Other changes" "$(grep -vE '^- (feat|fix)(\(.*\))?!?: ' <<<"$commits" || true)"
   if [[ -n "$last" && -n "${GITHUB_REPOSITORY:-}" ]]; then
-    echo "[All changes since $last](https://github.com/$GITHUB_REPOSITORY/compare/$last...v$version)"
+    echo "[All changes since $last](https://github.com/$GITHUB_REPOSITORY/compare/$last...$tag)"
   fi
 } >"$notes"
-echo "$version"
+echo "${tag#v}"

@@ -46,9 +46,15 @@ other way round. Uninstalling deletes your workouts, so export them first. There
 
 ## Releasing
 
-Every push and pull request to `main` is tested, linted and built. To publish a version, open **Actions > Release > Run
-workflow** on `main` and pick which part of the version to raise. It tests, builds and signs the APK, tags the commit, and
-creates a GitHub release listing the commits since the last one. The first release is always 0.1.0.
+Every push and pull request to `main` is tested, linted and built. Only a version tag makes a release:
+
+```sh
+git tag v0.1.1
+git push origin v0.1.1
+```
+
+GitHub then tests, builds and signs the APK, and publishes it under Releases with a list of the commits since the last
+version. The tag must be on `main` and higher than the last one.
 
 It needs two repository secrets: `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD`.
 
