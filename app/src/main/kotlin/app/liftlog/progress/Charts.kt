@@ -206,7 +206,9 @@ internal fun DateLine(
 
         val focus = at(selected)
         val band = 24.dp.toPx()
-        drawRect(colors.primary.copy(alpha = 0.12f), Offset(focus.x - band / 2, top), Size(band, bottom - top))
+        // Cut at the plot edges, or it would stick out past the grid lines at the first and last point.
+        val from = maxOf(focus.x - band / 2, left)
+        drawRect(colors.primary.copy(alpha = 0.12f), Offset(from, top), Size(minOf(focus.x + band / 2, size.width) - from, bottom - top))
         drawLine(colors.primary, Offset(focus.x, top), Offset(focus.x, bottom), 1.dp.toPx())
 
         drawSeries(points.size, colors.primary, ::at)

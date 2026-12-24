@@ -26,17 +26,17 @@ class DayLogTest {
         val sets = listOf(set(4, 1, 8, 60.0), set(1, 2, 5, 100.0), set(2, 1, 10, 60.0), set(3, 1, 10, 60.0), set(5, 1, 10, 60.0))
         val log = groupByExercise(sets, exercises)
         assertEquals(listOf("Squat", "Bench Press"), log.map { it.name })
-        assertEquals(listOf("2 x 10 at 60 kg", "60 kg x 8", "60 kg x 10"), log[1].runs.map(::describe))
+        assertEquals(listOf("2 × 10 at 60 kg", "60 kg × 8", "60 kg × 10"), log[1].runs.map(::describe))
         assertEquals(4, log[1].setCount)
     }
 
     @Test fun setText() {
-        assertEquals("60 kg x 10", line(1, 10, 60.0))
-        assertEquals("3 x 10 at 62.5 kg", line(3, 10, 62.5))
+        assertEquals("60 kg × 10", line(1, 10, 60.0))
+        assertEquals("3 × 10 at 62.5 kg", line(3, 10, 62.5))
         assertEquals("1 rep", line(1, 1))
-        assertEquals("3 x 12 reps", line(3, 12))
+        assertEquals("3 × 12 reps", line(3, 12))
         assertEquals("1 min 30 s", line(1, sec = 90))
-        assertEquals("2 x 45 s at 10 kg", line(2, kg = 10.0, sec = 45))
+        assertEquals("2 × 45 s at 10 kg", line(2, kg = 10.0, sec = 45))
         assertEquals("60 kg, reps missing", line(1, kg = 60.0))
         assertEquals("2 sets at 60 kg, reps missing", line(2, kg = 60.0))
         assertEquals("no values", line(1))

@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -26,7 +28,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -56,8 +57,10 @@ import app.liftlog.data.SetEntity
 import app.liftlog.ui.CardGap
 import app.liftlog.ui.CardHeader
 import app.liftlog.ui.LiftCard
+import app.liftlog.ui.RowCardBottom
 import app.liftlog.ui.ScreenHeader
 import app.liftlog.ui.ScreenPadding
+import app.liftlog.ui.SecondaryButton
 import app.liftlog.ui.StatValue
 import java.time.Duration
 import java.time.LocalDate
@@ -73,11 +76,13 @@ fun DayScreen(date: LocalDate, onBack: () -> Unit, onOpenWorkout: () -> Unit) {
     PlanNotices(vm.editor, snackbar)
 
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize()) {
             ScreenHeader(longDate(date, state?.book?.today ?: LocalDate.now()), onBack)
-            state?.let { DayContent(date, it, vm, onOpenWorkout) }
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+                state?.let { DayContent(date, it, vm, onOpenWorkout) }
+            }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+        SnackbarHost(snackbar, Modifier.navigationBarsPadding().align(Alignment.BottomCenter))
     }
 }
 
@@ -100,7 +105,7 @@ private fun DayContent(date: LocalDate, state: DayUiState, vm: DayViewModel, onO
             groupByExercise(session.sets, state.exercises).forEach { log -> ExerciseCard(log, onEdit = { editing = it }) }
         }
         if (state.state == DayState.DONE && date == state.book.today && !running) {
-            OutlinedButton(onOpenWorkout, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Start another workout") }
+            SecondaryButton("Start another workout", onOpenWorkout)
         }
     }
 
@@ -169,8 +174,8 @@ private fun Stat(label: String, value: String, unit: String? = null) = Column {
 }
 
 @Composable
-private fun ExerciseCard(log: ExerciseLog, onEdit: (SetEntity) -> Unit) = LiftCard {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun ExerciseCard(log: ExerciseLog, onEdit: (SetEntity) -> Unit) = LiftCard(bottomPadding = RowCardBottom) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
         Text(log.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         Text(plural(log.setCount, "set"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -224,15 +229,15 @@ private fun EditSetDialog(
         title = { Text(exercise?.name ?: "Edit set") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                NumberField("Weight (kg)", weightText, weight is Field.Invalid, "Number up to 1000", KeyboardType.Decimal) { weightText = it }
                 if (!timed || set.reps != null) {
                     NumberField("Reps", repsText, reps is Field.Invalid, "Whole number, 1 to 999", KeyboardType.Number) { repsText = it }
                 }
-                NumberField("Weight (kg)", weightText, weight is Field.Invalid, "Number up to 1000", KeyboardType.Decimal) { weightText = it }
                 if (timed || set.durationSec != null) {
                     // A plain text keyboard, because number pads have no colon.
                     NumberField("Duration", secondsText, seconds is Field.Invalid, "Seconds or m:ss, like 90 or 1:30", KeyboardType.Text) { secondsText = it }
                 }
-                TextButton(onDelete) { Text("Delete set", color = MaterialTheme.colorScheme.error) }
+                TextButton(onDelete, contentPadding = PaddingValues(0.dp)) { Text("Delete set", color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = { TextButton({ edit?.let(onSave) }, enabled = edit != null) { Text("Save") } },

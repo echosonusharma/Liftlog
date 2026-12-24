@@ -77,30 +77,26 @@ class WorkoutViewModel(
     private val waiting = ArrayDeque<Note>()
     private val showingNote = Mutex()
 
-    private val lastPerformances = MutableStateFlow<Map<Long, List<SetEntity>>>(emptyMap())
-
     init {
         viewModelScope.launch {
             val id = sessionId.await()
-            combine(repo.active, repo.exercises, lastPerformances) { active, defs, last -> Triple(active, defs, last) }
-                .collect { (active, defs, last) ->
+            val last = mutableMapOf<Long, List<SetEntity>>()
+            combine(repo.active, repo.exercises) { active, defs -> active to defs }
+                .collect { (active, defs) ->
                     if (active == null || active.session.id != id) {
                         speech.cancel()
                         _closed.value = true
                         return@collect
                     }
                     val byExercise = active.sets.sortedBy { it.id }.groupBy { it.exerciseId }
+                    // Before showing the cards, which would otherwise grow by a line a moment later.
+                    (byExercise.keys - last.keys).forEach { last[it] = repo.lastPerformance(it) }
                     _workout.value = WorkoutUi(
                         active.session.startedAt,
                         byExercise.mapNotNull { (exerciseId, sets) ->
                             defs.find { it.id == exerciseId }?.let { LoggedExercise(it, sets, last[exerciseId].orEmpty()) }
                         },
                     )
-                    val unknown = byExercise.keys - last.keys
-                    if (unknown.isNotEmpty()) {
-                        val loaded = unknown.associateWith { repo.lastPerformance(it) }
-                        lastPerformances.update { it + loaded }
-                    }
                 }
         }
         viewModelScope.launch {

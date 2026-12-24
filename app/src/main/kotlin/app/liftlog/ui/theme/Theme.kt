@@ -38,6 +38,12 @@ private val Colors = darkColorScheme(
     surfaceContainerHighest = Color(0xFF2A2B2E),
     outline = Color(0xFF75777C), outlineVariant = Color(0xFF2A2B2E),
     error = Color(0xFFFF6B81), onError = Color(0xFF2B0008),
+    errorContainer = Color(0xFF3A1219), onErrorContainer = Color(0xFFFFD9DE),
+    // Left unset, these fall back to Material's purple and pink, or tint raised surfaces lime.
+    surfaceTint = Color(0xFFF4F4F5),
+    tertiaryContainer = Color(0xFF45474B), onTertiaryContainer = Color(0xFFF4F4F5),
+    surfaceDim = Color(0xFF070708), surfaceBright = Color(0xFF34363A),
+    inverseSurface = Color(0xFF2A2B2E), inverseOnSurface = Color(0xFFF4F4F5), inversePrimary = Lime,
 )
 
 /** Icon badge tints only. Never for text, fills or chart series. */

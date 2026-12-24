@@ -1,6 +1,7 @@
 package app.liftlog.schedule
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -52,7 +54,9 @@ import app.liftlog.day.plural
 import app.liftlog.day.rememberIs24Hour
 import app.liftlog.ui.CardGap
 import app.liftlog.ui.LiftCard
+import app.liftlog.ui.Motion
 import app.liftlog.ui.PrimaryButton
+import app.liftlog.ui.RowCardBottom
 import app.liftlog.ui.ScreenHeader
 import app.liftlog.ui.ScreenPadding
 import java.time.DayOfWeek
@@ -90,8 +94,8 @@ private fun ScheduleForm(state: ScheduleUiState, vm: ScheduleViewModel) {
     var confirmClear by rememberSaveable { mutableStateOf(false) }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = ScreenPadding),
-        verticalArrangement = Arrangement.spacedBy(CardGap),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = ScreenPadding),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SectionTitle("Days per week")
         ChoiceRow(Modifier.selectableGroup()) {
@@ -132,7 +136,7 @@ private fun ScheduleForm(state: ScheduleUiState, vm: ScheduleViewModel) {
 }
 
 @Composable
-private fun TimesCard(draft: ScheduleDraft, vm: ScheduleViewModel) = LiftCard {
+private fun TimesCard(draft: ScheduleDraft, vm: ScheduleViewModel) = LiftCard(bottomPadding = RowCardBottom) {
     val is24Hour = rememberIs24Hour()
     var pickCommon by rememberSaveable { mutableStateOf(false) }
     var pickDay by rememberSaveable { mutableStateOf<DayOfWeek?>(null) }
@@ -183,19 +187,20 @@ private fun Muted(text: String) =
 // Same margins as the calendar strip: seven 48dp targets need nearly the full width.
 @Composable
 private fun ChoiceRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) =
-    Row(modifier.fillMaxWidth().padding(horizontal = 8.dp), content = content)
+    Row(modifier.fillMaxWidth().padding(horizontal = 12.dp), content = content)
 
 @Composable
 private fun RowScope.Choice(label: String, selected: Boolean, description: String, interaction: Modifier) {
     val colors = MaterialTheme.colorScheme
     val content = if (selected) colors.onPrimary else colors.onSurface
+    val fill by animateColorAsState(if (selected) colors.primary else colors.surfaceContainer, Motion.leave(), label = "choice")
     Box(
         Modifier.weight(1f).clip(MaterialTheme.shapes.medium).then(interaction)
-            .semantics { contentDescription = description }.padding(2.dp),
+            .semantics { contentDescription = description }.padding(4.dp),
     ) {
         Column(
             Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(MaterialTheme.shapes.small)
-                .background(if (selected) colors.primary else colors.surfaceContainer)
+                .background(fill)
                 .padding(vertical = 8.dp).clearAndSetSemantics {},
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),

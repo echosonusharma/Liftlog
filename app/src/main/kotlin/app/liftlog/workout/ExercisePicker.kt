@@ -1,5 +1,8 @@
 package app.liftlog.workout
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,7 +37,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.activity.compose.BackHandler
 import app.liftlog.core.ExerciseDef
 import app.liftlog.core.ExerciseKind
 import app.liftlog.ui.PrimaryButton
@@ -44,7 +46,7 @@ private const val OTHER_GROUP = "Other"
 
 /** [heardName] is offered as the name of a new exercise when the search box is empty. */
 @Composable
-fun ExercisePicker(
+fun AnimatedVisibilityScope.ExercisePicker(
     catalog: List<ExerciseDef>,
     heardName: String,
     onChoose: (Long) -> Unit,
@@ -55,7 +57,7 @@ fun ExercisePicker(
     var query by rememberSaveable { mutableStateOf("") }
     val suggested = query.ifBlank { heardName }.trim()
 
-    BackHandler { if (creating) creating = false else onClose() }
+    BackHandler(transition.targetState == EnterExitState.Visible) { if (creating) creating = false else onClose() }
     Sheet(if (creating) "Create exercise" else "Choose exercise", onClose = { if (creating) creating = false else onClose() }) {
         if (creating) CreateExercise(suggested, catalog, onCreate)
         else {

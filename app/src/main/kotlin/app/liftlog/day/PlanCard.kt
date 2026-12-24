@@ -1,9 +1,8 @@
 package app.liftlog.day
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -13,12 +12,10 @@ import androidx.compose.material.icons.outlined.Hotel
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +33,7 @@ import app.liftlog.ui.LiftCard
 import app.liftlog.ui.PrimaryButton
 import app.liftlog.ui.StatValue
 import app.liftlog.ui.theme.Hue
+import app.liftlog.ui.SecondaryButton
 import java.time.LocalDate
 
 /** The running workout is reachable from today even if it was started before midnight. */
@@ -77,12 +75,12 @@ fun PlanCard(
                     formatTime(planned.time, is24Hour), modifier = Modifier.padding(top = 16.dp),
                 )
                 if (date == book.today) PrimaryButton("Start workout", onStart, Modifier.padding(top = 16.dp))
-                FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                    TextButton({ moving = planned }) { Text("Move") }
-                    TextButton({ editor.skip(book, planned) }) { Text("Skip") }
-                    if (planned.originalDate != date && book.canRestore(planned.originalDate)) {
-                        TextButton({ editor.restore(book, planned.originalDate) }) { Text("Move back") }
-                    }
+                Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SecondaryButton("Move", { moving = planned }, Modifier.weight(1f))
+                    SecondaryButton("Skip", { editor.skip(book, planned) }, Modifier.weight(1f))
+                }
+                if (planned.originalDate != date && book.canRestore(planned.originalDate)) {
+                    SecondaryButton("Move back", { editor.restore(book, planned.originalDate) }, Modifier.padding(top = 8.dp))
                 }
             }
             else -> CardHeader(
@@ -93,7 +91,7 @@ fun PlanCard(
         }
         ChangeNote(date, book, editor)
         if (planned == null && date == book.today) {
-            OutlinedButton(onStart, Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 48.dp)) { Text("Start a workout") }
+            SecondaryButton("Start a workout", onStart, Modifier.padding(top = 16.dp))
         }
     }
 
@@ -116,15 +114,14 @@ private fun ChangeNote(date: LocalDate, book: PlanBook, editor: PlanEditor) {
             DayChange.NewTime -> "Time changed for this day only"
         }
         if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (book.canRestore(date)) TextButton({ editor.restore(book, date) }) {
-            Text(
-                when (change) {
-                    DayChange.Skipped -> "Restore workout"
-                    is DayChange.MovedAway -> "Move back"
-                    DayChange.NewTime -> "Use usual time"
-                },
-            )
-        }
+        if (book.canRestore(date)) SecondaryButton(
+            when (change) {
+                DayChange.Skipped -> "Restore workout"
+                is DayChange.MovedAway -> "Move back"
+                DayChange.NewTime -> "Use usual time"
+            },
+            { editor.restore(book, date) }, Modifier.padding(top = 8.dp),
+        )
     }
 }
 

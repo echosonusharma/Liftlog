@@ -2,22 +2,20 @@ package app.liftlog.day
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,10 +25,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.liftlog.core.schedule.PlannedWorkout
+import app.liftlog.ui.SecondaryButton
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
+import java.util.Locale
 
 @Composable
 fun MoveWorkoutDialog(
@@ -66,7 +66,7 @@ fun MoveWorkoutDialog(
 
 @Composable
 private fun PickerButton(text: String, onClick: () -> Unit) =
-    OutlinedButton(onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(text) }
+    SecondaryButton(text, onClick)
 
 // The Material date picker speaks UTC midnights, independent of the device's zone.
 private fun LocalDate.toPickerMillis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
@@ -82,23 +82,25 @@ private fun MoveDatePicker(
     onDismiss: () -> Unit,
 ) {
     val years = book.today.year..maxOf(book.today.year, workout.date.year) + 1
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = selected.toPickerMillis(),
-        yearRange = years,
-        selectableDates = remember(workout, book) {
-            object : SelectableDates {
+    val state = remember(workout, book) {
+        DatePickerState(
+            // Weeks start on Monday, as in the app's own calendar, whatever the phone's region.
+            locale = Locale.UK,
+            initialSelectedDateMillis = selected.toPickerMillis(),
+            yearRange = years,
+            selectableDates = object : SelectableDates {
                 override fun isSelectableDate(utcTimeMillis: Long) = book.canMoveTo(workout, utcTimeMillis.toPickerDate())
                 override fun isSelectableYear(year: Int) = year in years
-            }
-        },
-    )
+            },
+        )
+    }
     val picked = state.selectedDateMillis?.toPickerDate()?.takeIf { book.canMoveTo(workout, it) }
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton({ picked?.let(onPick) }, enabled = picked != null) { Text("OK") } },
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
     ) {
-        DatePicker(state, Modifier.verticalScroll(rememberScrollState()), title = null, showModeToggle = false)
+        DatePicker(state, Modifier.verticalScroll(rememberScrollState()), title = null, headline = null, showModeToggle = false)
     }
 }
 
@@ -108,7 +110,7 @@ fun LiftTimePicker(title: String, time: LocalTime, is24Hour: Boolean, onPick: (L
     val state = rememberTimePickerState(time.hour, time.minute, is24Hour)
     TimePickerDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title, style = MaterialTheme.typography.titleMedium) },
+        title = { Text(title, Modifier.padding(bottom = 20.dp), style = MaterialTheme.typography.titleMedium) },
         confirmButton = { TextButton({ onPick(LocalTime.of(state.hour, state.minute)) }) { Text("OK") } },
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
     ) { TimePicker(state) }

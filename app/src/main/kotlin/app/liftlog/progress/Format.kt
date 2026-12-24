@@ -86,5 +86,5 @@ internal fun LoggedSet.text(): String {
 
 internal fun sessionLength(d: Duration): Figure {
     val minutes = ((d.seconds + 30) / 60).coerceAtLeast(1)
-    return if (minutes < 60) Figure("$minutes", "min") else Figure("${minutes / 60}h ${minutes % 60}m", "")
+    return if (minutes < 60) Figure("$minutes", "min") else Figure("${minutes / 60} h ${minutes % 60}", "min")
 }

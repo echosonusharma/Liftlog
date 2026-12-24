@@ -9,16 +9,22 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -44,6 +50,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -58,13 +65,17 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.liftlog.container
 import app.liftlog.data.SetEntity
+import app.liftlog.day.formatVolume
 import app.liftlog.speech.AndroidSpeechInput
 import app.liftlog.speech.SpeechState
 import app.liftlog.ui.CardGap
 import app.liftlog.ui.CardHeader
 import app.liftlog.ui.LiftCard
+import app.liftlog.ui.Motion
+import app.liftlog.ui.RowCardBottom
 import app.liftlog.ui.ScreenHeader
 import app.liftlog.ui.ScreenPadding
+import app.liftlog.ui.rememberLast
 import app.liftlog.ui.theme.Hue
 import java.time.Duration
 import java.time.Instant
@@ -118,7 +129,7 @@ fun WorkoutScreen(onClose: () -> Unit) {
     val sheetOpen = draft != null || picker != null
     Box(Modifier.fillMaxSize()) {
         // Screen readers would otherwise wander into the content behind the sheet.
-        Column(Modifier.fillMaxSize().then(if (sheetOpen) Modifier.clearAndSetSemantics { } else Modifier)) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().then(if (sheetOpen) Modifier.clearAndSetSemantics { } else Modifier)) {
             ScreenHeader("Workout", onBack = leave) {
                 TextButton({ ask = if (workout?.exercises.isNullOrEmpty()) Ask.Discard else Ask.Finish }, enabled = workout != null) {
                     Text("Finish")
@@ -126,7 +137,8 @@ fun WorkoutScreen(onClose: () -> Unit) {
                 MoreMenu(onDiscard = { ask = Ask.Discard })
             }
             ElapsedTime(workout?.startedAt)
-            LoggedExercises(workout?.exercises, vm::openSet, Modifier.weight(1f))
+            // Built only once loaded, so the first cards are simply there instead of fading in one by one.
+            workout?.let { LoggedExercises(it.exercises, vm::openSet, Modifier.weight(1f)) } ?: Spacer(Modifier.weight(1f))
             VoiceBarHost(
                 vm, micBlocked, onSpeak = speak,
                 onOpenSettings = {
@@ -137,11 +149,12 @@ fun WorkoutScreen(onClose: () -> Unit) {
             )
         }
 
-        draft?.let { d ->
+        AnimatedVisibility(draft != null, enter = EnterTransition.None, exit = ExitTransition.None) {
+            val d = rememberLast(draft) ?: return@AnimatedVisibility
             val saving by vm.saving.collectAsStateWithLifecycle()
             val saveFailed by vm.saveFailed.collectAsStateWithLifecycle()
             val close = { if (d.hasUnsavedWork()) ask = Ask.CloseEntry else vm.closeDraft() }
-            BackHandler { close() }
+            BackHandler(draft != null) { close() }
             Box(if (picker != null) Modifier.clearAndSetSemantics { } else Modifier) {
                 EntrySheet(
                     d, catalog, saving, saveFailed,
@@ -158,7 +171,8 @@ fun WorkoutScreen(onClose: () -> Unit) {
                 )
             }
         }
-        picker?.let { target ->
+        AnimatedVisibility(picker != null, enter = EnterTransition.None, exit = ExitTransition.None) {
+            val target = rememberLast(picker) ?: return@AnimatedVisibility
             val heard = (target as? PickerTarget.Change)?.let { t -> draft?.exercises?.find { it.key == t.exerciseKey } }
             ExercisePicker(
                 catalog,
@@ -240,23 +254,25 @@ private fun ElapsedTime(startedAt: Instant?) {
             }
         }
     }
-    Text(formatElapsed(elapsed), Modifier.padding(horizontal = ScreenPadding), style = MaterialTheme.typography.displayLarge, maxLines = 1)
+    // Blank until the start is known: a running workout must not flash 0:00.
+    Text(if (startedAt == null) " " else formatElapsed(elapsed), Modifier.padding(horizontal = ScreenPadding), style = MaterialTheme.typography.displayLarge, maxLines = 1)
 }
 
 @Composable
-private fun LoggedExercises(exercises: List<LoggedExercise>?, onOpenSet: (SetEntity) -> Unit, modifier: Modifier) {
+private fun LoggedExercises(exercises: List<LoggedExercise>, onOpenSet: (SetEntity) -> Unit, modifier: Modifier) {
     LazyColumn(
         modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(CardGap),
     ) {
-        if (exercises?.isEmpty() == true) item { Muted("Nothing logged yet. Your sets will show up here.") }
-        items(exercises.orEmpty(), key = { it.def.id }) { ex ->
-            LiftCard {
+        if (exercises.isEmpty()) item { Muted("Nothing logged yet. Your sets will show up here.") }
+        items(exercises, key = { it.def.id }) { ex ->
+            LiftCard(Modifier.animateItem(Motion.arrive(), Motion.arrive(), Motion.leave()), bottomPadding = RowCardBottom) {
                 CardHeader(
                     Icons.Outlined.FitnessCenter, Hue.Violet, ex.def.name,
                     supporting = if (ex.last.isEmpty()) null else "Last time: ${formatSets(ex.last)}",
                 )
+                Spacer(Modifier.height(4.dp))
                 groupSets(ex.sets).forEach { SetGroupRows(it, onOpenSet) }
             }
         }
@@ -307,9 +323,9 @@ private fun FinishDialog(workout: WorkoutUi, onFinish: () -> Unit, onDismiss: ()
             formatDuration(duration),
             count(workout.exercises.size, "exercise"),
             count(workout.sets.size, "set"),
-            if (volume > 0) "${formatKg(volume)} kg volume" else null,
+            if (volume > 0) "${formatVolume(volume)} kg volume" else null,
         ).joinToString("\n"),
-        confirm = "Finish", dismiss = "Keep going",
+        confirm = "Finish", dismiss = "Keep going", destructive = false,
         onConfirm = onFinish, onDismiss = onDismiss,
     )
 }
@@ -322,6 +338,7 @@ private fun ConfirmDialog(
     dismiss: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    destructive: Boolean = true,
 ) = AlertDialog(
     onDismissRequest = onDismiss,
     title = { Text(title) },
@@ -330,7 +347,7 @@ private fun ConfirmDialog(
         TextButton({
             onDismiss()
             onConfirm()
-        }) { Text(confirm) }
+        }) { Text(confirm, color = if (destructive) MaterialTheme.colorScheme.error else Color.Unspecified) }
     },
     dismissButton = { TextButton(onDismiss) { Text(dismiss) } },
 )

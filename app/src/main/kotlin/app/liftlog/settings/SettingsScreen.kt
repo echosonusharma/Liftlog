@@ -20,9 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,10 +33,6 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,9 +56,11 @@ import app.liftlog.reminders.ReminderNotifications
 import app.liftlog.reminders.timeFormatter
 import app.liftlog.ui.CardGap
 import app.liftlog.ui.CardHeader
+import app.liftlog.ui.Choice
 import app.liftlog.ui.LiftCard
 import app.liftlog.ui.ScreenHeader
 import app.liftlog.ui.ScreenPadding
+import app.liftlog.ui.SecondaryButton
 import app.liftlog.ui.theme.Hue
 import java.time.LocalDate
 
@@ -85,10 +81,10 @@ fun SettingsScreen(onEditSchedule: () -> Unit) {
     }
     val allowNotifications = rememberAllowNotifications { notificationsAllowed = notificationsAllowed(context) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize()) {
         ScreenHeader("Settings")
         Column(
-            Modifier.padding(start = ScreenPadding, end = ScreenPadding, bottom = ScreenPadding),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = ScreenPadding, end = ScreenPadding, bottom = ScreenPadding),
             verticalArrangement = Arrangement.spacedBy(CardGap),
         ) {
             LiftCard(onClick = onEditSchedule) {
@@ -141,37 +137,28 @@ private fun RemindersCard(settings: Settings, onReminders: (Boolean) -> Unit, on
         Spacer(Modifier.height(16.dp))
         Text("Snooze length", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            SNOOZE_CHOICES.forEachIndexed { i, minutes ->
-                SegmentedButton(
-                    selected = settings.snoozeMinutes == minutes,
-                    onClick = { onSnooze(minutes) },
-                    shape = SegmentedButtonDefaults.itemShape(i, SNOOZE_CHOICES.size),
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    icon = {},
-                ) { Text("$minutes min", maxLines = 1) }
-            }
-        }
+        Choice(SNOOZE_CHOICES, settings.snoozeMinutes, { "$it min" }, onSnooze)
     }
 }
 
 @Composable
 private fun Notice(icon: ImageVector, title: String, text: String, action: String, onClick: () -> Unit) = LiftCard {
     CardHeader(icon, MaterialTheme.colorScheme.error, title, text)
-    Spacer(Modifier.height(12.dp))
-    OutlinedButton(onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(action) }
+    Spacer(Modifier.height(16.dp))
+    SecondaryButton(action, onClick)
 }
 
 @Composable
 private fun ExportCard(model: SettingsViewModel) = LiftCard {
     CardHeader(Icons.Outlined.FileUpload, Hue.Mint, "Export", "JSON is a full backup. CSV lists your sets for a spreadsheet.")
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(16.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ExportFormat.entries.forEach { format ->
             val picker = rememberLauncherForActivityResult(CreateDocument(format.mime)) { uri ->
                 if (uri != null) model.export(format, uri)
             }
-            OutlinedButton(
+            SecondaryButton(
+                "Export ${format.name}",
                 onClick = {
                     try {
                         picker.launch("liftlog-${LocalDate.now()}.${format.extension}")
@@ -179,9 +166,9 @@ private fun ExportCard(model: SettingsViewModel) = LiftCard {
                         model.exportFailed(e)
                     }
                 },
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                modifier = Modifier.weight(1f),
                 enabled = !model.exporting,
-            ) { Text("Export ${format.name}") }
+            )
         }
     }
     model.exportResult?.let {

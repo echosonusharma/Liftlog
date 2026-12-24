@@ -5,10 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -37,6 +40,7 @@ import app.liftlog.core.stats.MetricPoint
 import app.liftlog.core.stats.Record
 import app.liftlog.ui.CardGap
 import app.liftlog.ui.CardHeader
+import app.liftlog.ui.Choice
 import app.liftlog.ui.LiftCard
 import app.liftlog.ui.ScreenHeader
 import app.liftlog.ui.ScreenPadding
@@ -58,7 +62,10 @@ fun ExerciseProgressScreen(exerciseId: Long, onBack: () -> Unit) {
             return@Column
         }
         LazyColumn(
-            contentPadding = PaddingValues(start = ScreenPadding, end = ScreenPadding, bottom = ScreenPadding),
+            contentPadding = PaddingValues(
+                start = ScreenPadding, end = ScreenPadding,
+                bottom = ScreenPadding + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+            ),
             verticalArrangement = Arrangement.spacedBy(CardGap),
         ) {
             if (loaded.series.isNotEmpty()) {
@@ -104,7 +111,7 @@ private fun TrendChartCard(series: Map<Metric, List<MetricPoint>>) {
         CardHeader(Icons.AutoMirrored.Outlined.ShowChart, Hue.Violet, metric.label(), point.date.long()) {
             metric.figure(point.value).let { StatValue(it.value, it.unit) }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         if (metrics.size > 1) {
             Choice(metrics, metric, { it.label() }, { chosen = it })
             Spacer(Modifier.height(16.dp))
@@ -147,6 +154,6 @@ private fun HistoryCard(day: DayStats) {
             Text(day.date.long(), style = MaterialTheme.typography.titleSmall)
             day.volume?.let { Muted("Volume ${Metric.VOLUME.figure(it)}") }
         }
-        Text(day.sets.joinToString("   ") { it.text() }, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium)
+        Text(day.sets.joinToString("  ·  ") { it.text() }, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium)
     }
 }

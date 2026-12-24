@@ -48,7 +48,7 @@ fun summarize(sessions: List<SessionWithSets>, exercises: Map<Long, ExerciseDef>
     )
 }
 
-/** "60 kg x 10", or "3 x 10 at 60 kg" for a run of equal sets. */
+/** "60 kg × 10", or "3 × 10 at 60 kg" for a run of equal sets. */
 fun describe(run: SetRun): String {
     val set = run.sets.first()
     val n = run.sets.size
@@ -57,9 +57,9 @@ fun describe(run: SetRun): String {
     val reps = set.reps
     val at = weight?.let { " at $it" }.orEmpty()
     return when {
-        reps != null && n > 1 -> "$n x $reps" + (if (weight == null) " reps" else at) + time?.let { ", $it" }.orEmpty()
-        reps != null -> (if (weight == null) plural(reps, "rep") else "$weight x $reps") + time?.let { ", $it" }.orEmpty()
-        time != null -> (if (n > 1) "$n x $time" else time) + at
+        reps != null && n > 1 -> "$n × $reps" + (if (weight == null) " reps" else at) + time?.let { ", $it" }.orEmpty()
+        reps != null -> (if (weight == null) plural(reps, "rep") else "$weight × $reps") + time?.let { ", $it" }.orEmpty()
+        time != null -> (if (n > 1) "$n × $time" else time) + at
         weight != null -> (if (n > 1) "$n sets$at" else weight) + ", reps missing"
         else -> (if (n > 1) "$n sets, " else "") + "no values"
     }

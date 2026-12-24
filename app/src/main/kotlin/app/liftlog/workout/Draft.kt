@@ -194,10 +194,10 @@ fun Draft.editSet(setKey: Int, change: (DraftSet) -> DraftSet) = copy(
 fun DraftExercise.kind(def: ExerciseDef?): ExerciseKind = def?.kind
     ?: if (sets.any { it.seconds.isNotEmpty() } && sets.all { it.reps.isEmpty() }) ExerciseKind.DURATION else ExerciseKind.WEIGHT_REPS
 
-private fun DraftSet.lacksAmount(kind: ExerciseKind) =
+fun DraftSet.lacksAmount(kind: ExerciseKind) =
     ((if (kind == ExerciseKind.DURATION) seconds else reps).toIntOrNull() ?: 0) < 1
 
-private val DraftSet.badWeight get() = weight.isNotEmpty() && parseDecimal(weight) == null
+val DraftSet.badWeight get() = weight.isNotEmpty() && parseDecimal(weight) == null
 
 /** What stops this row from being saved, in words; null when it is fine. */
 fun DraftSet.problem(kind: ExerciseKind, fromVoice: Boolean): String? = when {

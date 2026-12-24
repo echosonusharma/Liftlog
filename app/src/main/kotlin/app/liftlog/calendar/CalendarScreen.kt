@@ -1,7 +1,6 @@
 package app.liftlog.calendar
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -28,7 +26,6 @@ import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -65,13 +62,14 @@ import app.liftlog.day.showsOn
 import app.liftlog.ui.CardGap
 import app.liftlog.ui.CardHeader
 import app.liftlog.ui.LiftCard
+import app.liftlog.ui.Motion
 import app.liftlog.ui.PrimaryButton
 import app.liftlog.ui.ScreenHeader
 import app.liftlog.ui.ScreenPadding
+import app.liftlog.ui.SecondaryButton
 import app.liftlog.ui.StatValue
 import app.liftlog.ui.theme.Hue
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.flow.drop
@@ -88,13 +86,15 @@ fun CalendarScreen(onOpenDay: (LocalDate) -> Unit, onOpenWorkout: () -> Unit, on
     PlanNotices(vm.editor, snackbar)
 
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize()) {
             CalendarHeader(state.position, onToday = { vm.select(state.position.today) }, onToggle = vm::toggleMonthView)
-            CalendarPager(state, vm)
-            Column(
-                Modifier.padding(ScreenPadding),
-                verticalArrangement = Arrangement.spacedBy(CardGap),
-            ) { Cards(state, vm, onOpenDay, onOpenWorkout, onEditSchedule) }
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                CalendarPager(state, vm)
+                Column(
+                    Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = CardGap, bottom = ScreenPadding),
+                    verticalArrangement = Arrangement.spacedBy(CardGap),
+                ) { Cards(state, vm, onOpenDay, onOpenWorkout, onEditSchedule) }
+            }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
@@ -115,8 +115,8 @@ private fun CalendarPager(state: CalendarUiState, vm: CalendarViewModel) {
     val (today, selected, monthView) = state.position
     val is24Hour = rememberIs24Hour()
     val marks = state.data?.marks.orEmpty()
-    // Narrower than the card margin: seven 48dp targets need 336 of the 360dp.
-    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).animateContentSize(tween(200))) {
+    // With the 4dp around each chip this lines up with the cards, and leaves 48dp per day at 360dp.
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).animateContentSize(Motion.arrive())) {
         if (monthView) {
             val pager = rememberPagerState(MonthPages.of(selected)) { MonthPages.COUNT }
             SyncPager(pager, MonthPages.of(selected)) { vm.showMonth(MonthPages.month(it)) }
@@ -161,7 +161,7 @@ private fun SyncPager(pager: PagerState, target: Int, onSettled: (Int) -> Unit) 
     }
     LaunchedEffect(pager, target) {
         // After a swipe the pager is already there; scrolling again would fight the finger.
-        if (pager.settledPage != target) pager.animateScrollToPage(target, animationSpec = tween(200))
+        if (pager.settledPage != target) pager.animateScrollToPage(target, animationSpec = Motion.arrive())
     }
 }
 
@@ -203,7 +203,7 @@ private fun NoScheduleCard(onEditSchedule: () -> Unit, onStart: (() -> Unit)?) =
     CardHeader(Icons.Outlined.CalendarMonth, Hue.Sky, "Set your workout days", "Pick the days and times you want to train. They repeat every week.")
     PrimaryButton("Set workout days", onEditSchedule, Modifier.padding(top = 16.dp))
     if (onStart != null) {
-        OutlinedButton(onStart, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp)) { Text("Start a workout now") }
+        SecondaryButton("Start a workout now", onStart, Modifier.padding(top = 8.dp))
     }
 }
 

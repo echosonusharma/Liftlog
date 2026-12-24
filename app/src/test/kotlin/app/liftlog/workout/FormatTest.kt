@@ -22,15 +22,15 @@ class FormatTest {
         val sets = listOf(set(10, 60.0), set(10, 60.0), set(8, 60.0), set(10, 60.0))
         assertEquals("10, 10, 8, 10 at 60 kg", formatSets(sets))
         assertEquals(listOf(1, 3, 4), groupSets(sets).map { it.firstNumber })
-        assertEquals("8 reps at 60 kg", groupSets(sets)[1].label)
-        assertEquals("3 x 10 at 60 kg", formatSets(List(3) { set(10, 60.0) }))
+        assertEquals("60 kg × 8", groupSets(sets)[1].label)
+        assertEquals("3 × 10 at 60 kg", formatSets(List(3) { set(10, 60.0) }))
     }
 
     @Test fun `bodyweight and timed sets`() {
         assertEquals("1 rep", formatSet(ParsedSet(reps = 1)))
         assertEquals("45 s", formatSet(ParsedSet(durationSec = 45)))
         assertEquals("1:30 min at 20 kg", formatSet(ParsedSet(durationSec = 90, weightKg = 20.0)))
-        assertEquals("2 x 45 s", formatSets(listOf(set(null, sec = 45), set(null, sec = 45))))
+        assertEquals("2 × 45 s", formatSets(listOf(set(null, sec = 45), set(null, sec = 45))))
     }
 
     @Test fun `times and volume`() {

@@ -50,6 +50,7 @@ import app.liftlog.core.stats.RecentRecord
 import app.liftlog.core.stats.WeekStats
 import app.liftlog.ui.CardGap
 import app.liftlog.ui.CardHeader
+import app.liftlog.ui.Choice
 import app.liftlog.ui.LiftCard
 import app.liftlog.ui.ScreenHeader
 import app.liftlog.ui.ScreenPadding
@@ -121,7 +122,7 @@ private fun AdherenceCard(summary: ProgressSummary) {
             // Rounded down, so 100% always means nothing was missed.
             if (planned > 0) StatValue("${done * 100 / planned}", "%")
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         if (summary.planned == 0) {
             Muted("No workouts were planned in this period.")
         } else {
@@ -136,7 +137,7 @@ private fun AdherenceCard(summary: ProgressSummary) {
                 description = "Planned and done workouts per week. ${summary.done} of ${summary.planned} planned workouts done " +
                     "in ${plural(weeks.size, "week")}.",
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 LegendKey(MaterialTheme.colorScheme.primary, "Done $done")
                 LegendKey(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f), "Planned $planned")
@@ -146,7 +147,7 @@ private fun AdherenceCard(summary: ProgressSummary) {
         Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text("Streak", style = MaterialTheme.typography.titleSmall)
-                Muted("Weeks in a row with every planned workout done")
+                Muted("Weeks with every planned workout done")
             }
             StatValue("${summary.streakWeeks}", if (summary.streakWeeks == 1) "week" else "weeks")
         }
@@ -219,7 +220,7 @@ private fun WeeklyCard(
                 else StatValue(figure(value(week ?: weeks.last()), false), unit)
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         if (peak == 0.0) {
             Muted(empty)
             return@LiftCard
