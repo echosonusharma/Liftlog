@@ -12,7 +12,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 internal data class Figure(val value: String, val unit: String) {
-    override fun toString() = "$value $unit"
+    override fun toString() = "$value $unit".trim()
 }
 
 private val shortDate = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)

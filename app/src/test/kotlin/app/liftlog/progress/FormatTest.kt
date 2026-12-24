@@ -35,6 +35,6 @@ class FormatTest {
 
     @Test fun sessionLengths() {
         assertEquals("45 min", sessionLength(Duration.ofMinutes(45)).toString())
-        assertEquals("1h 05 min", sessionLength(Duration.ofMinutes(65)).toString())
+        assertEquals("1h 5m", sessionLength(Duration.ofMinutes(65)).toString())
     }
 }
