@@ -4,6 +4,10 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Releases pass -Pversion.name=1.2.3; anything built by hand is "dev".
+val releaseVersion = providers.gradleProperty("version.name").orNull
+val releaseKeystore = providers.environmentVariable("LIFTLOG_KEYSTORE").orNull
+
 android {
     namespace = "app.liftlog"
     compileSdk { version = release(36) { minorApiLevel = 1 } }
@@ -12,8 +16,18 @@ android {
         applicationId = "app.liftlog"
         minSdk = 33
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        // 1.2.3 becomes 10203, so every release can update the one before it.
+        versionCode = releaseVersion?.split(".")?.map(String::toInt)?.let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch } ?: 1
+        versionName = releaseVersion ?: "dev"
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) create("release") {
+            storeFile = file(releaseKeystore)
+            storePassword = providers.environmentVariable("LIFTLOG_KEYSTORE_PASSWORD").get()
+            keyAlias = "liftlog"
+            keyPassword = storePassword
+        }
     }
 
     buildTypes {
@@ -21,8 +35,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Personal sideload build; swap for a real keystore before any store release.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the release key a build is still installable, but can't update a published one.
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
     }
     compileOptions {

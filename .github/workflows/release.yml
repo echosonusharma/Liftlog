@@ -1,0 +1,67 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Part of the version to raise (the first release is always 0.1.0)
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Version and notes come from the tags and commits.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - name: Work out version and notes
+        id: info
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          version="$(scripts/release-info "$BUMP" "$RUNNER_TEMP/notes.md")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          { echo "# Liftlog $version"; cat "$RUNNER_TEMP/notes.md"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Test and lint
+        run: ./gradlew --console=plain :core:test :app:testDebugUnitTest :app:lintDebug
+      - name: Build signed APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          LIFTLOG_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          LIFTLOG_KEYSTORE: ${{ runner.temp }}/release.keystore
+          VERSION: ${{ steps.info.outputs.version }}
+        run: |
+          if [[ -z "$KEYSTORE_BASE64" || -z "$LIFTLOG_KEYSTORE_PASSWORD" ]]; then
+            echo "::error::Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD repository secrets first"
+            exit 1
+          fi
+          trap 'rm -f "$LIFTLOG_KEYSTORE"' EXIT
+          base64 -d <<<"$KEYSTORE_BASE64" > "$LIFTLOG_KEYSTORE"
+          ./gradlew --console=plain --no-daemon -Pversion.name="$VERSION" :app:assembleRelease
+          mv app/build/outputs/apk/release/app-release.apk "liftlog-$VERSION.apk"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.info.outputs.version }}
+        run: |
+          flags=()
+          if [[ "$VERSION" == 0.* ]]; then flags+=(--prerelease); fi
+          gh release create "v$VERSION" "liftlog-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Liftlog $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"

@@ -21,6 +21,11 @@ model once.
 
 English and kilograms only. Weights spoken in pounds are converted.
 
+## Install
+
+Download the APK from [Releases](https://github.com/echosonusharma/Liftlog/releases) and open it on your phone. Android
+will ask you to allow installs from your browser or file manager. Versions below 1.0 are early and marked as pre-release.
+
 ## Requirements
 
 - Android 13 or newer. Voice logging also needs a phone with on-device speech recognition.
@@ -36,7 +41,16 @@ Set `ANDROID_HOME` to your Android SDK and `JAVA_HOME` to JDK 17, then:
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-Release builds are signed with your machine's debug key, so a build from another machine can't update the app in place.
+Your own builds are signed with your machine's debug key, so they can't update an app installed from Releases, or the
+other way round. Uninstalling deletes your workouts, so export them first. There is no import yet.
+
+## Releasing
+
+Every push and pull request to `main` is tested, linted and built. To publish a version, open **Actions > Release > Run
+workflow** on `main` and pick which part of the version to raise. It tests, builds and signs the APK, tags the commit, and
+creates a GitHub release listing the commits since the last one. The first release is always 0.1.0.
+
+It needs two repository secrets: `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD`.
 
 ## Code
 
