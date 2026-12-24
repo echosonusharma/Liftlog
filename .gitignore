@@ -1,7 +1,28 @@
+# Build output
+build/
 .gradle/
 .kotlin/
-build/
+.cxx/
+captures/
+*.apk
+*.aab
+*.hprof
+*.log
+
+# Machine-specific
 local.properties
 .idea/
+*.iml
+.vscode/
+.DS_Store
 .worktrees/
-*.apk
+
+# Signing keys and secrets
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+.env
+
+# Someone else's design, kept locally for reference only
+docs/design-reference.png

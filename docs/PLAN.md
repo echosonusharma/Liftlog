@@ -13,7 +13,7 @@ Android 13+, Kotlin/Compose, English, kg. No accounts, network, cloud, analytics
 - Progress: top weight, volume, estimated 1RM, records; planned vs done, streak, sessions/week, duration.
 - Transcripts are always stored. JSON and CSV export.
 
-## Design (see design-reference.png)
+## Design
 Dark only, near-black background, charcoal 24dp cards with 12dp gaps, one lime accent, coloured icons in
 round badges, big figure + small muted unit, light copy. Borrow the look, not its content: no greeting,
 avatar, calories, tips. Use ui/Components.kt and MaterialTheme tokens; no raw colours in screens.
