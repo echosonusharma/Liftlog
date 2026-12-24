@@ -20,6 +20,7 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -190,7 +191,8 @@ private class FakeDao : WorkoutDao {
     override fun active(): Flow<SessionWithSets?> = combine(sessions, sets) { all, s ->
         all.find { it.endedAt == null }?.let { open -> SessionWithSets(open, s.filter { it.sessionId == open.id }) }
     }
-    override suspend fun activeNow() = sessions.value.find { it.endedAt == null }
+    override suspend fun activeNow(): SessionWithSets? = active().first()
+    override suspend fun allNotes(): List<VoiceNoteEntity> = notes
     override suspend fun allSessions(): List<SessionWithSets> = emptyList()
     override fun finishedSets(): Flow<List<DatedSet>> = flowOf(emptyList())
     override suspend fun lastPerformance(exerciseId: Long): List<SetEntity> = emptyList()

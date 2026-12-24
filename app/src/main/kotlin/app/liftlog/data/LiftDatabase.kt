@@ -40,7 +40,12 @@ interface ScheduleDao {
     @Query("DELETE FROM schedule_rule WHERE validFrom >= :from") suspend fun deleteRulesFrom(from: LocalDate)
     @Query("UPDATE schedule_rule SET validTo = :last WHERE validTo IS NULL OR validTo > :last")
     suspend fun closeRules(last: LocalDate)
-    @Query("DELETE FROM schedule_override WHERE originalDate >= :from") suspend fun deleteOverridesFrom(from: LocalDate)
+    /** Keeps a later workout that was moved to a day already gone by: that is history. */
+    @Query("DELETE FROM schedule_override WHERE originalDate >= :from AND (movedTo IS NULL OR movedTo >= :from)")
+    suspend fun deleteOverridesFrom(from: LocalDate)
+    /** (epochDay + 3) % 7 + 1 is the ISO weekday; day 0 was a Thursday. */
+    @Query("UPDATE schedule_override SET movedTo = NULL WHERE movedTo >= :from AND (movedTo + 3) % 7 + 1 IN (:isoDays)")
+    suspend fun skipMovesOnto(isoDays: List<Int>, from: LocalDate)
     @Insert suspend fun insertRules(rules: List<ScheduleRuleEntity>)
     @Upsert suspend fun upsertOverride(o: ScheduleOverrideEntity)
     @Query("DELETE FROM schedule_override WHERE originalDate = :date") suspend fun deleteOverride(date: LocalDate)
@@ -51,6 +56,8 @@ interface ScheduleDao {
         closeRules(from.minusDays(1))
         deleteOverridesFrom(from)
         insertRules(rules)
+        // The regular workout wins that date; left as is, the moved one would resurface when it is skipped.
+        skipMovesOnto(rules.map { it.dayOfWeek.value }, from)
     }
 }
 
@@ -64,7 +71,9 @@ interface WorkoutDao {
     fun sessionsOn(date: LocalDate): Flow<List<SessionWithSets>>
     @Transaction @Query("SELECT * FROM session WHERE endedAt IS NULL ORDER BY startedAt DESC LIMIT 1")
     fun active(): Flow<SessionWithSets?>
-    @Query("SELECT * FROM session WHERE endedAt IS NULL LIMIT 1") suspend fun activeNow(): SessionEntity?
+    @Transaction @Query("SELECT * FROM session WHERE endedAt IS NULL ORDER BY startedAt DESC LIMIT 1")
+    suspend fun activeNow(): SessionWithSets?
+    @Query("SELECT * FROM voice_note ORDER BY id") suspend fun allNotes(): List<VoiceNoteEntity>
     @Transaction @Query("SELECT * FROM session ORDER BY startedAt") suspend fun allSessions(): List<SessionWithSets>
     @Query("SELECT s.*, x.date AS date FROM set_entry s JOIN session x ON x.id = s.sessionId WHERE x.endedAt IS NOT NULL ORDER BY s.loggedAt, s.id")
     fun finishedSets(): Flow<List<DatedSet>>
@@ -80,8 +89,14 @@ interface WorkoutDao {
     @Query("UPDATE voice_note SET accepted = 1 WHERE id = :id") suspend fun acceptNote(id: Long)
 
     @Transaction
-    suspend fun startOrResume(date: LocalDate, at: Instant): Long =
-        activeNow()?.id ?: insertSession(SessionEntity(date = date, startedAt = at))
+    suspend fun startOrResume(date: LocalDate, at: Instant): Long {
+        val active = activeNow()
+        if (active != null) {
+            if (!active.isForgotten(at)) return active.session.id
+            if (active.sets.isEmpty()) deleteSession(active.session.id) else endSession(active.session.id, active.lastActivity)
+        }
+        return insertSession(SessionEntity(date = date, startedAt = at))
+    }
 }
 
 @Database(

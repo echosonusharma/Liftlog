@@ -44,6 +44,11 @@ class SchedulerTest {
         assertEquals(monday, p.getValue(monday.plusDays(8)).originalDate)
     }
 
+    @Test fun moveOutlivesItsRule() {
+        val move = ScheduleOverride(monday.plusDays(4), monday.plusDays(2), LocalTime.of(18, 0))
+        assertEquals(setOf(monday.plusDays(2)), plan(listOf(move), emptyList()).keys)
+    }
+
     @Test fun states() {
         assertEquals(DayState.MISSED, Scheduler.state(monday, monday.plusDays(1), planned = true, done = false))
         assertEquals(DayState.PLANNED, Scheduler.state(monday, monday, planned = true, done = false))

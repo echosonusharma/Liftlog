@@ -33,7 +33,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun readIntent(intent: Intent) {
-        if (intent.action == ACTION_START_WORKOUT) startWorkout = true
+        // Reopening from Recents redelivers the reminder's intent, which would start a workout nobody asked for.
+        val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (intent.action == ACTION_START_WORKOUT && !fromRecents) startWorkout = true
     }
 
     companion object {

@@ -44,8 +44,9 @@ object Scheduler {
         val changed = overrides.associateBy { it.originalDate }
         val moved = overrides.mapNotNull { o ->
             val target = o.movedTo?.takeIf { it in from..to } ?: return@mapNotNull null
-            val base = ruleFor(o.originalDate, rules) ?: return@mapNotNull null
-            PlannedWorkout(target, o.time ?: base.time, o.originalDate)
+            // The weekday may have been dropped from the schedule since; the move still stands.
+            val time = o.time ?: ruleFor(o.originalDate, rules)?.time ?: return@mapNotNull null
+            PlannedWorkout(target, time, o.originalDate)
         }
         val regular = generateSequence(from) { it.plusDays(1) }.takeWhile { it <= to }
             .filter { it !in changed }

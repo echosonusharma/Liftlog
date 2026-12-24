@@ -7,6 +7,7 @@ import app.liftlog.core.schedule.ScheduleRule
 import app.liftlog.data.SessionEntity
 import app.liftlog.data.SessionWithSets
 import app.liftlog.data.SetEntity
+import app.liftlog.data.VoiceNoteEntity
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -30,6 +31,7 @@ class ExportTest {
         sessions = listOf(
             SessionWithSets(SessionEntity(1, day, start), listOf(set(3, 1, 8, 62.5), set(1, 1, 10, 60.0), set(2, 2, null, null, 90))),
         ),
+        notes = listOf(VoiceNoteEntity(7, 1, "bench 10 at 60", true, start)),
     )
 
     @Test fun csv() = assertEquals(
@@ -64,7 +66,8 @@ class ExportTest {
             """"sessions":[{"id":1,"date":"2026-12-21","startedAt":"2026-12-21T17:00:00Z","endedAt":null,"sets":[""" +
             """{"id":1,"exerciseId":1,"reps":10,"weightKg":60.0,"durationSec":null,"loggedAt":"2026-12-21T17:00:00Z"},""" +
             """{"id":2,"exerciseId":2,"reps":null,"weightKg":null,"durationSec":90,"loggedAt":"2026-12-21T17:00:00Z"},""" +
-            """{"id":3,"exerciseId":1,"reps":8,"weightKg":62.5,"durationSec":null,"loggedAt":"2026-12-21T17:00:00Z"}]}]}""",
+            """{"id":3,"exerciseId":1,"reps":8,"weightKg":62.5,"durationSec":null,"loggedAt":"2026-12-21T17:00:00Z"}],""" +
+            """"voiceNotes":[{"id":7,"transcript":"bench 10 at 60","accepted":true,"createdAt":"2026-12-21T17:00:00Z"}]}]}""",
         exportJson(data, start),
     )
 

@@ -56,7 +56,9 @@ class WorkoutRepository(private val dao: WorkoutDao) {
     /** Sets from the most recent finished session containing the exercise. */
     suspend fun lastPerformance(exerciseId: Long): List<SetEntity> = dao.lastPerformance(exerciseId)
 
-    /** Resumes the active session if there is one. */
+    suspend fun allNotes(): List<VoiceNoteEntity> = dao.allNotes()
+
+    /** Resumes the active session. One left unfinished for hours is closed at its last set first. */
     suspend fun startOrResume(date: LocalDate = LocalDate.now()): Long = dao.startOrResume(date, Instant.now())
     suspend fun finish(sessionId: Long) = dao.endSession(sessionId, Instant.now())
     suspend fun discard(sessionId: Long) = dao.deleteSession(sessionId)

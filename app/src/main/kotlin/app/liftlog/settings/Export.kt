@@ -4,6 +4,7 @@ import app.liftlog.core.ExerciseDef
 import app.liftlog.core.schedule.ScheduleOverride
 import app.liftlog.core.schedule.ScheduleRule
 import app.liftlog.data.SessionWithSets
+import app.liftlog.data.VoiceNoteEntity
 import java.math.BigDecimal
 import java.time.Instant
 
@@ -12,41 +13,48 @@ data class ExportData(
     val rules: List<ScheduleRule>,
     val overrides: List<ScheduleOverride>,
     val sessions: List<SessionWithSets>,
+    val notes: List<VoiceNoteEntity> = emptyList(),
 )
 
 /** Everything needed to restore. Bump "version" when the shape changes, so an import can tell. */
-fun exportJson(data: ExportData, exportedAt: Instant): String = toJson(
-    mapOf(
-        "format" to "liftlog",
-        "version" to 1,
-        "exportedAt" to exportedAt,
-        "exercises" to data.exercises.map {
-            mapOf("id" to it.id, "name" to it.name, "aliases" to it.aliases, "muscleGroup" to it.muscleGroup, "kind" to it.kind)
-        },
-        "schedule" to mapOf(
-            "rules" to data.rules.map {
-                mapOf("dayOfWeek" to it.dayOfWeek, "time" to it.time, "validFrom" to it.validFrom, "validTo" to it.validTo)
+fun exportJson(data: ExportData, exportedAt: Instant): String {
+    val notes = data.notes.groupBy { it.sessionId }
+    return toJson(
+        mapOf(
+            "format" to "liftlog",
+            "version" to 1,
+            "exportedAt" to exportedAt,
+            "exercises" to data.exercises.map {
+                mapOf("id" to it.id, "name" to it.name, "aliases" to it.aliases, "muscleGroup" to it.muscleGroup, "kind" to it.kind)
             },
-            "overrides" to data.overrides.map {
-                mapOf("originalDate" to it.originalDate, "movedTo" to it.movedTo, "time" to it.time)
+            "schedule" to mapOf(
+                "rules" to data.rules.map {
+                    mapOf("dayOfWeek" to it.dayOfWeek, "time" to it.time, "validFrom" to it.validFrom, "validTo" to it.validTo)
+                },
+                "overrides" to data.overrides.map {
+                    mapOf("originalDate" to it.originalDate, "movedTo" to it.movedTo, "time" to it.time)
+                },
+            ),
+            "sessions" to data.sessions.map { (session, sets) ->
+                mapOf(
+                    "id" to session.id,
+                    "date" to session.date,
+                    "startedAt" to session.startedAt,
+                    "endedAt" to session.endedAt,
+                    "sets" to sets.sortedBy { it.id }.map {
+                        mapOf(
+                            "id" to it.id, "exerciseId" to it.exerciseId, "reps" to it.reps,
+                            "weightKg" to it.weightKg, "durationSec" to it.durationSec, "loggedAt" to it.loggedAt,
+                        )
+                    },
+                    "voiceNotes" to notes[session.id].orEmpty().map {
+                        mapOf("id" to it.id, "transcript" to it.transcript, "accepted" to it.accepted, "createdAt" to it.createdAt)
+                    },
+                )
             },
         ),
-        "sessions" to data.sessions.map { (session, sets) ->
-            mapOf(
-                "id" to session.id,
-                "date" to session.date,
-                "startedAt" to session.startedAt,
-                "endedAt" to session.endedAt,
-                "sets" to sets.sortedBy { it.id }.map {
-                    mapOf(
-                        "id" to it.id, "exerciseId" to it.exerciseId, "reps" to it.reps,
-                        "weightKg" to it.weightKg, "durationSec" to it.durationSec, "loggedAt" to it.loggedAt,
-                    )
-                },
-            )
-        },
-    ),
-)
+    )
+}
 
 /** One row per set, numbered per exercise within a session. Missing values stay empty. */
 fun exportCsv(data: ExportData): String {

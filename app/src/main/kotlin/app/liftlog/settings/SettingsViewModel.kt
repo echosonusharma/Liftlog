@@ -64,6 +64,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
             overrides = container.schedule.overrides.first(),
             sessions = sessions,
             exercises = container.workouts.exercises.first(),
+            notes = container.workouts.allNotes(),
         )
         val text = when (format) {
             ExportFormat.JSON -> exportJson(data, Instant.now())

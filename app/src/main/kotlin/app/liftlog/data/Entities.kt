@@ -9,6 +9,7 @@ import androidx.room.Relation
 import app.liftlog.core.ExerciseDef
 import app.liftlog.core.ExerciseKind
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -85,7 +86,16 @@ data class VoiceNoteEntity(
 data class SessionWithSets(
     @Embedded val session: SessionEntity,
     @Relation(parentColumn = "id", entityColumn = "sessionId") val sets: List<SetEntity>,
-)
+) {
+    val lastActivity: Instant get() = sets.maxOfOrNull { it.loggedAt } ?: session.startedAt
+
+    /** Judged by activity, not date, so a workout across midnight carries on. */
+    fun isForgotten(now: Instant): Boolean = Duration.between(lastActivity, now) > FORGOTTEN_AFTER
+
+    private companion object {
+        val FORGOTTEN_AFTER: Duration = Duration.ofHours(4)
+    }
+}
 
 /** A set from a finished session, joined with its date. */
 data class DatedSet(@Embedded val set: SetEntity, val date: LocalDate)
