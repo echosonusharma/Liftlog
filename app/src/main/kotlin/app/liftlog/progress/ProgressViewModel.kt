@@ -52,7 +52,7 @@ internal class ProgressViewModel(container: AppContainer) : ViewModel() {
 
     private val history: Flow<History> = combine(
         container.workouts.finishedSets,
-        container.workouts.sessions(LocalDate.EPOCH, LocalDate.of(9999, 12, 31)),
+        container.workouts.sessions(LocalDate.ofEpochDay(0), LocalDate.of(9999, 12, 31)),
         container.workouts.exercises,
     ) { sets, sessions, exercises ->
         History(

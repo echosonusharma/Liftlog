@@ -1,6 +1,5 @@
 <resources>
     <color name="window_background">#070708</color>
-    <color name="ink">#12140A</color>
     <color name="plate">#D2F843</color>
     <style name="Theme.Liftlog" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
