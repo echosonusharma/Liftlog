@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# One Gradle build at a time across all worktrees: parallel daemons exhaust RAM.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+export JAVA_HOME="${LIFTLOG_JAVA_HOME:-/usr/lib/jvm/java-17-openjdk}"
+exec flock /tmp/liftlog-gradle.lock "$root/gradlew" -p "$root" --console=plain "$@"
