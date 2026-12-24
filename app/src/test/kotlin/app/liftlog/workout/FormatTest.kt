@@ -20,7 +20,7 @@ class FormatTest {
 
     @Test fun `repeated sets collapse and order is kept`() {
         val sets = listOf(set(10, 60.0), set(10, 60.0), set(8, 60.0), set(10, 60.0))
-        assertEquals("2 x 10 at 60 kg, 1 x 8 at 60 kg, 1 x 10 at 60 kg", formatSets(sets))
+        assertEquals("10, 10, 8, 10 at 60 kg", formatSets(sets))
         assertEquals(listOf(1, 3, 4), groupSets(sets).map { it.firstNumber })
         assertEquals("8 reps at 60 kg", groupSets(sets)[1].label)
         assertEquals("3 x 10 at 60 kg", formatSets(List(3) { set(10, 60.0) }))

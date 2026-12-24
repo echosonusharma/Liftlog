@@ -47,9 +47,14 @@ fun groupSets(sets: List<SetEntity>): List<SetGroup> {
     return groups
 }
 
-/** "3 x 10 at 60 kg, 1 x 8 at 60 kg" */
-fun formatSets(sets: List<SetEntity>): String =
-    groupSets(sets).joinToString { formatRepeated(it.sets.size, it.sets[0].values) }
+/** "3 x 10 at 60 kg", or "7, 6, 7 at 67.5 kg" when only the reps differ. */
+fun formatSets(sets: List<SetEntity>): String {
+    val groups = groupSets(sets)
+    val weight = sets.firstOrNull()?.weightKg
+    val repsOnly = sets.all { it.weightKg == weight && it.reps != null && it.durationSec == null }
+    return if (groups.size > 1 && repsOnly) withWeight(sets.map { it.reps.toString() }, weight)
+    else groups.joinToString { formatRepeated(it.sets.size, it.sets[0].values) }
+}
 
 fun volumeKg(sets: List<SetEntity>): Double = sets.sumOf { (it.reps ?: 0) * (it.weightKg ?: 0.0) }
 
